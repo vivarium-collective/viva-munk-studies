@@ -1,5 +1,7 @@
 # viva-munk-studies
 
+> **[Open the read-only workbench](https://vivaworkbench.org/app/?data=https%3A%2F%2Fvivarium-collective.github.io%2Fviva-munk-studies%2Fworkbench)** to browse this workspace's composites, studies, and results in your browser — or run it locally with `vivarium-workbench serve --workspace .`.
+
 [![workspace-ci](https://github.com/vivarium-collective/viva-munk-studies/actions/workflows/workspace-ci.yml/badge.svg)](https://github.com/vivarium-collective/viva-munk-studies/actions/workflows/workspace-ci.yml)
 
 The **studies and investigations** for [viva-munk](https://github.com/vivarium-collective/viva-munk) —
