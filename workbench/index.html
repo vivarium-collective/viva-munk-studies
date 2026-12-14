@@ -292,6 +292,29 @@ html:not([data-ws-boot]) #viv-boot-overlay { display: none; }
 .viv-wsp-stale { color: #d97706; } .viv-wsp-missing { color: #dc2626; } .viv-wsp-remote { color: #7c3aed; }
 /* Read-only snapshot: the status dot is grey (not a running local workspace). */
 body.snapshot .viv-wsp-trigger .viv-wsp-dot { color: #94a3b8; }
+/* Read-only snapshot ribbon + its collapsed pill (ecosystem signposting). Hidden
+   by default; shown only in snapshot mode, and swapped for the pill once dismissed. */
+.viv-ro-ribbon, .viv-ro-pill { display: none; }
+body.snapshot .viv-ro-ribbon { display: flex; }
+body.snapshot.viv-ro-dismissed .viv-ro-ribbon { display: none; }
+body.snapshot.viv-ro-dismissed .viv-ro-pill { display: inline-flex; }
+.viv-ro-ribbon {
+  align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 7px 14px; margin: 0; font-size: .86rem; line-height: 1.4;
+  background: #fff7ed; border-bottom: 1px solid #fed7aa; color: #7c2d12;
+}
+.viv-ro-ribbon-text { flex: 1 1 auto; min-width: 0; }
+.viv-ro-ribbon-text strong { font-weight: 650; }
+.viv-ro-ribbon-link { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.viv-ro-ribbon-x { flex: 0 0 auto; background: none; border: 0; color: inherit; cursor: pointer; font-size: 1.15rem; line-height: 1; padding: 2px 7px; border-radius: 6px; opacity: .65; }
+.viv-ro-ribbon-x:hover { opacity: 1; background: rgba(0,0,0,.06); }
+.viv-ro-pill {
+  align-self: flex-start; margin: 6px 0 0 12px; padding: 2px 11px;
+  font-size: .72rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase;
+  background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 999px; cursor: pointer;
+}
+:root[data-theme="dark"] .viv-ro-ribbon { background: #2a1a0f; border-bottom-color: #5a3a1e; color: #fdba74; }
+:root[data-theme="dark"] .viv-ro-pill { background: #2a1a0f; border-color: #5a3a1e; color: #fdba74; }
 /* Collapsed rail: the switcher shrinks to just the status dot (green=local,
    purple=remote, grey=not running) — no white box with truncated text, and the
    Source button + caret hide. */
@@ -647,6 +670,23 @@ body.snapshot .viv-wsp-trigger .viv-wsp-dot { color: #94a3b8; }
 /* Descriptive action rows (shared by "Open & run" and "Share"): a plain name,
    a one-line description of what it does, and the button on the right. */
 .viv-bs-grouplead, .gh-grouplead { font-size: 12.5px; color: #6b7280; margin: 1px 0 8px; }
+/* Read-only "run on your computer" helper: first-time install hint, the visible
+   sync command, and a closing note. */
+.viv-bs-runhint { font-size: 12.5px; color: #6b7280; margin: 2px 0 8px; line-height: 1.5; }
+.viv-bs-runhint-label { font-weight: 700; color: #475569; }
+.viv-bs-runhint-code, .viv-bs-runcmd-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+  background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1px 7px; color: #0f172a;
+}
+.viv-bs-runhint-code { margin-left: 6px; }
+.viv-bs-runhint-alt { display: block; margin-top: 3px; color: #94a3b8; font-size: 11.5px; }
+.viv-bs-runcmd { margin: 2px 0 6px; }
+.viv-bs-runcmd-code { display: block; padding: 8px 11px; white-space: pre-wrap; word-break: break-all; }
+.viv-bs-runnote { font-size: 11.5px; color: #94a3b8; margin: 8px 0 2px; }
+:root[data-theme="dark"] .viv-bs-runhint, :root[data-theme="dark"] .viv-bs-runnote { color: var(--text-muted); }
+:root[data-theme="dark"] .viv-bs-runhint-code, :root[data-theme="dark"] .viv-bs-runcmd-code {
+  background: var(--surface-2); border-color: var(--border-2); color: var(--text);
+}
 .viv-act-list { display: flex; flex-direction: column; margin: 2px 0 2px; }
 .viv-act { display: flex; align-items: center; gap: 16px; padding: 11px 2px; border-top: 1px solid #f1f3f5; }
 .viv-act:first-child { border-top: none; }
@@ -895,12 +935,15 @@ a.viv-bs-commit:hover { text-decoration: underline; }
            dropdown and the standalone Branch rail item. -->
       <div class="viv-wsp-trigger" id="viv-workspace-picker-trigger" role="button" tabindex="0"
            title="viva-munk — click to switch workspace">
-        <!-- The repo avatar links to the vivaworkbench.org directory of all workspaces;
-             stopPropagation so it navigates rather than opening the switcher dropdown
-             (the chip/caret still opens that). target=_top escapes any embedding iframe. -->
-        <a class="viv-ws-avatar-home" href="https://vivaworkbench.org" target="_top" rel="noopener"
-           title="Vivarium Workbench — all workspaces" aria-label="Vivarium Workbench — all workspaces"
-           onclick="event.stopPropagation()">
+        <!-- The repo avatar is part of the switcher trigger: a click on it opens the
+             workspace dropdown (which carries the ↗ vivaworkbench.org directory link
+             at its top), same as the name/caret. It is deliberately NOT a hard <a> to
+             the hub: in the collapsed rail the avatar is the only visible target, so a
+             navigating link there (with its stopPropagation) made the dropdown
+             unreachable. The JS trigger handler decides navigate-vs-open — it only
+             navigates home for a standalone bundle with no directory (see
+             workspace-picker.js avatarHomeUrl). -->
+        <span class="viv-ws-avatar-home">
           <span class="viv-ws-avatar"
                 data-ws-name="viva-munk" aria-hidden="true">
             <img class="viv-ws-avatar-img" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiBjb2xvcj0iIzIzNDRCRCIgZmlsbD0iY3VycmVudENvbG9yIj48dGl0bGU+TXVuayBTdHVkaWVzPC90aXRsZT48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik01IDE2TDExIDEyIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMS43IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0xMiA5QzE4IDkgMTUgMiAyMiA0TTE0IDEyQzE4IDEzIDE4IDcgMjIgOU0xNCAxNUMxOCAxNCAxOCAxOSAyMiAxNiIvPjwvc3ZnPg==" alt="" loading="lazy"
@@ -908,7 +951,7 @@ a.viv-bs-commit:hover { text-decoration: underline; }
             <span class="viv-ws-mono"></span>
             <span class="viv-wsp-dot viv-wsp-ready" title="workspace loaded">●</span>
           </span>
-        </a>
+        </span>
         <span class="viv-wsp-trigger-current">
           <span class="viv-wsp-trigger-names">
             <strong><a class="viv-ws-home-link" href="https://github.com/vivarium-collective/viva-munk-studies" target="_blank" rel="noopener"
@@ -1276,11 +1319,40 @@ a.viv-bs-commit:hover { text-decoration: underline; }
   <!-- MAIN: topbar + content -->
   <div class="viv-main">
 
-    <!-- Read-only snapshot: no top banner. The read-only state is shown by the
-         grey status dot on the rail avatar (its tooltip says "Read-only"), set in
-         workspace-picker.js when body.snapshot is active. -->
-
-    <!-- Top banner removed — was a non-functional breadcrumb + "Coming soon" Share/settings placeholders + a decorative avatar. -->
+    <!-- Read-only snapshot ribbon: a persistent, dismissible banner that tells the
+         visitor this workbench is a READ-ONLY published snapshot, that it runs on
+         their own machine, and that they can publish their own. Shown ONLY in
+         snapshot mode (CSS gated on body.snapshot, set by walkthrough.js) — never in
+         the live local workbench. Dismiss (✕) collapses it to a small "Read-only"
+         pill; the choice persists per visitor in localStorage so it does not nag. -->
+    <div id="viv-ro-ribbon" class="viv-ro-ribbon" role="note">
+      <span class="viv-ro-ribbon-icon" aria-hidden="true">&#128247;</span>
+      <span class="viv-ro-ribbon-text"><strong>Read-only snapshot</strong> of viva-munk &mdash;
+        <a class="viv-ro-ribbon-link" href="#github"
+           onclick="window.location.hash='#github'; if(window._switchPage)_switchPage('github'); return false;">run it locally</a>
+        or <a class="viv-ro-ribbon-link" href="https://vivaworkbench.org/#/build" target="_top" rel="noopener">publish your own &rarr;</a></span>
+      <button type="button" id="viv-ro-dismiss" class="viv-ro-ribbon-x" title="Dismiss" aria-label="Dismiss the read-only notice">&times;</button>
+    </div>
+    <button type="button" id="viv-ro-pill" class="viv-ro-pill" title="This is a read-only published snapshot — click to show details">Read-only</button>
+    <script>
+      // Dismiss ↔ restore the read-only ribbon, persisted per visitor. Gating to
+      // snapshot mode is pure CSS (body.snapshot); this only toggles the collapsed
+      // state class and its localStorage flag. No-op in the live workbench.
+      (function () {
+        var KEY = "viv-ro-ribbon-dismissed";
+        try { if (localStorage.getItem(KEY) === "1") document.body.classList.add("viv-ro-dismissed"); } catch (e) {}
+        var dismiss = document.getElementById("viv-ro-dismiss");
+        var pill = document.getElementById("viv-ro-pill");
+        if (dismiss) dismiss.addEventListener("click", function () {
+          document.body.classList.add("viv-ro-dismissed");
+          try { localStorage.setItem(KEY, "1"); } catch (e) {}
+        });
+        if (pill) pill.addEventListener("click", function () {
+          document.body.classList.remove("viv-ro-dismissed");
+          try { localStorage.removeItem(KEY); } catch (e) {}
+        });
+      })();
+    </script>
 
     <main class="viv-content pages" id="viv-content">
 
@@ -2894,7 +2966,7 @@ Nothing on <code id="pr-base-display-2">main</code> changes until someone presse
      local-server mode (default) fetches from the same-origin /api/* endpoints.
      Hosted mode (sub-projects #2/#3) will set a different config here. -->
 
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-munk-studies", basePath: "/viva-munk-studies/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-munk-studies/raw/main", provenance: {"repo_slug": "vivarium-collective/viva-munk-studies", "repo_url": "https://github.com/vivarium-collective/viva-munk-studies", "commit": "3b08d68c1fa548fdd4a382147a991e7bd3ef2721", "commit_url": "https://github.com/vivarium-collective/viva-munk-studies/commit/3b08d68c1fa548fdd4a382147a991e7bd3ef2721", "branch": "main", "generated_at": "2026-12-14 03:19 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-munk-studies", basePath: "/viva-munk-studies/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-munk-studies/raw/main", provenance: {"repo_slug": "vivarium-collective/viva-munk-studies", "repo_url": "https://github.com/vivarium-collective/viva-munk-studies", "commit": "3b08d68c1fa548fdd4a382147a991e7bd3ef2721", "commit_url": "https://github.com/vivarium-collective/viva-munk-studies/commit/3b08d68c1fa548fdd4a382147a991e7bd3ef2721", "branch": "main", "generated_at": "2026-12-14 19:15 UTC"} };</script>
 
 <!-- Derive the global URL prefix from the (possibly publish-injected) config.
      Many renderers prefix workspace-root-absolute links (/studies/, /api/)
